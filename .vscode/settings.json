@@ -13,7 +13,7 @@
     },
     "editor.tabSize": 4,
     "editor.detectIndentation": false,
-    "cmake.sourceDirectory": "C:/data/repos/Hardware/Spot_Micro_Leika",
+    "cmake.sourceDirectory": "C:/Proj/3d-printer/Models/SpotMicro/SpotMicroESP32-Leika",
     "cSpell.words": [
       "Adafruit",
       "IRAM",
