@@ -8,6 +8,7 @@
 #include <settings/imu_settings.h>
 #include <settings/sonar_settings.h>
 #include <settings/power_settings.h>
+#include <settings/display_settings.h>
 
 // Use proto types directly
 using PinConfig = api_PinConfig;
@@ -45,6 +46,8 @@ inline PeripheralsConfiguration PeripheralsConfiguration_defaults() {
     setSonarSettings(settings, effectiveSonarSettings(settings));
     settings.has_power_sensor = true;
     settings.power_sensor = powerSensorDefaults();
+    settings.has_display = true;
+    settings.display = displayDefaults();
     return settings;
 }
 
@@ -55,17 +58,21 @@ inline void PeripheralsConfiguration_read(const PeripheralsConfiguration& settin
     setSonarSettings(proto, effectiveSonarSettings(settings));
     proto.has_power_sensor = true;
     proto.power_sensor = effectivePowerSettings(settings);
+    proto.has_display = true;
+    proto.display = effectiveDisplaySettings(settings);
 }
 
-// A save without IMU, LED, sonar or power sensor settings, such as the app's pin editor, keeps those in force.
+// A save without IMU, LED, sonar, power sensor or display settings, such as the app's pin editor, keeps those in force.
 inline StateUpdateResult PeripheralsConfiguration_update(const PeripheralsConfiguration& proto,
                                                          PeripheralsConfiguration& settings) {
     if (proto.has_imu && !validImuSettings(proto.imu)) return StateUpdateResult::ERROR;
     if (proto.has_power_sensor && !validPowerSettings(proto.power_sensor)) return StateUpdateResult::ERROR;
+    if (proto.has_display && !validDisplaySettings(proto.display)) return StateUpdateResult::ERROR;
     const api_LedSettings led = proto.has_ws2812 ? proto.ws2812 : effectiveLedSettings(settings);
     const api_ImuSettings imu = proto.has_imu ? proto.imu : effectiveImuSettings(settings);
     const std::array<api_SonarSettings, 2> sonars = sonarSettingsAfter(proto, settings);
     const api_PowerSensorSettings power = proto.has_power_sensor ? proto.power_sensor : effectivePowerSettings(settings);
+    const api_DisplaySettings display = proto.has_display ? proto.display : effectiveDisplaySettings(settings);
     settings = proto;
     settings.has_imu = true;
     settings.imu = imu;
@@ -74,6 +81,8 @@ inline StateUpdateResult PeripheralsConfiguration_update(const PeripheralsConfig
     setSonarSettings(settings, sonars);
     settings.has_power_sensor = true;
     settings.power_sensor = power;
+    settings.has_display = true;
+    settings.display = display;
     return StateUpdateResult::CHANGED;
 }
 

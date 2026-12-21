@@ -60,6 +60,8 @@ The INA219 power sensor takes its address (0x41 to 0x4F), its shunt resistance a
 A cut-off voltage deactivates the robot once the servo rail has stayed under it for 2 s, and keeps it deactivated until the rail rises 0.2 V above it; 0 turns it off, which is the default.
 A current above the stall current for the stall time is reported, never acted on.
 The IMU page then shows the rail's voltage, current, power and lowest voltage over the last 10 s.
+An SSD1306 OLED of 128 x 64 pixels on the I2C bus shows the battery, the mode, the WiFi, the address and the hostname; it is off until enabled here, with its address (0x3C or 0x3D) and which way up it is mounted.
+Give it the number of lithium-ion cells in series to see the charge in percent, which needs the INA219 to measure the battery itself rather than a regulated servo supply; at 0 it shows the voltage alone.
 
 ## Calibrating servos
 

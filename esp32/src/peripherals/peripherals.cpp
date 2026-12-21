@@ -29,6 +29,7 @@ void Peripherals::beginSensors() {
     probePower(powerOptions());
     _powerGuard.configure(powerGuardConfig());
     applySonars(sonarWiring());
+    applyDisplay();
 }
 
 // Sonars on pins they cannot take stay off, as a strip on such a pin stays dark: a stored file is loaded as it is.
@@ -107,6 +108,7 @@ void Peripherals::probeSensors(const SensorOptions &options) {
         status.sonarActive = _status.sonarActive;
         status.powerDetected = _status.powerDetected;
         status.powerActive = _status.powerActive;
+        status.displayActive = _status.displayActive;
         _status = status;
     }
     ESP_LOGI("Peripherals", "IMU %s %s at %u Hz, compass %s at %u Hz, barometer %s, gesture sensor %s",
@@ -147,6 +149,7 @@ void Peripherals::probePower(const PowerOptions &options) {
         _readings.lowVoltage = _readings.stalled = false;
         _readings.railVoltageMin = 0;
         _powerRead = false;
+        _batteryGauge.reset();
     }
     {
         std::lock_guard<std::mutex> lock(_statusMutex);
@@ -174,6 +177,7 @@ void Peripherals::sensorTick() {
         readPower();
     });
     EXECUTE_EVERY_N_MS(500, { readBMP(); });
+    updateDisplay();
 }
 
 void Peripherals::updatePins() {
@@ -230,6 +234,7 @@ void Peripherals::applySensorSettings() {
     const PowerOptions power = powerOptions();
     if (!(power == _probedPower)) probePower(power);
     _powerGuard.configure(powerGuardConfig());
+    applyDisplay();
 }
 
 static socket_message_SonarStatus sonarStatusProto(sonar::Status status) {
@@ -305,6 +310,7 @@ void Peripherals::readPower() {
     const bool fresh = _ina.read(reading);
     endTransaction();
     if (!fresh) return;
+    _batteryGauge.update(reading.busVoltage);
     _powerGuard.update(static_cast<uint32_t>(esp_timer_get_time() / 1000), reading.busVoltage, reading.current);
     std::lock_guard<std::mutex> lock(_readingsMutex);
     const bool firstReading = !_powerRead;
@@ -335,6 +341,74 @@ RailSample Peripherals::takeRailSample() {
     const RailSample sample {_readings.power.busVoltage, _readings.railVoltageMin, _readings.power.current};
     _readings.railVoltageMin = _readings.power.busVoltage;
     return sample;
+}
+
+Peripherals::DisplayOptions Peripherals::displayOptions() const {
+    DisplayOptions options;
+    read([&options](const PeripheralsConfiguration &settings) {
+        const api_DisplaySettings display = effectiveDisplaySettings(settings);
+        options = {display.enabled, display.address, display.flipped};
+    });
+    return options;
+}
+
+void Peripherals::applyDisplay() {
+    read([this](const PeripheralsConfiguration &settings) {
+        _batteryCells = effectiveDisplaySettings(settings).battery_cells;
+    });
+    const DisplayOptions options = displayOptions();
+    if (options == _displayOptions) return;
+    _displayOptions = options;
+    _display.stop();
+    setDisplayActive(false);
+    if (!options.enabled) return;
+    startDisplay();
+    if (!_display.active()) ESP_LOGW("Peripherals", "No display at 0x%02X", (unsigned)options.address);
+}
+
+void Peripherals::startDisplay() {
+    _displayRetryAt = esp_timer_get_time() + DISPLAY_RETRY_US;
+    if (!_display.begin(_displayOptions.address, _displayOptions.flipped)) return;
+    ESP_LOGI("Peripherals", "Display at 0x%02X active", (unsigned)_displayOptions.address);
+    setDisplayActive(true);
+}
+
+void Peripherals::setDisplayActive(bool active) {
+    std::lock_guard<std::mutex> lock(_statusMutex);
+    _status.displayActive = active;
+}
+
+void Peripherals::showStatus(const RobotStatus &status) {
+    {
+        std::lock_guard<std::mutex> lock(_readingsMutex);
+        _robotStatus = status;
+    }
+    _robotStatusChanged.store(true);
+}
+
+// Draws at most once a second, as often as the status comes, and sends one small piece of the picture a pass. A display
+// that stops answering, or was not up yet at boot, is looked for again every few seconds.
+void Peripherals::updateDisplay() {
+    if (!_displayOptions.enabled) return;
+    if (!_display.active()) {
+        if (esp_timer_get_time() >= _displayRetryAt) startDisplay();
+        return;
+    }
+    if (_robotStatusChanged.exchange(false)) {
+        RobotStatus robot;
+        BatteryStatus battery;
+        {
+            std::lock_guard<std::mutex> lock(_readingsMutex);
+            robot = _robotStatus;
+            battery = {_powerRead, _readings.power.busVoltage, -1, _readings.lowVoltage};
+        }
+        if (battery.measured && _batteryCells > 0) battery.percent = _batteryGauge.percent(_batteryCells);
+        drawStatus(_display.frame(), robot, battery);
+    }
+    if (_display.flush()) return;
+    ESP_LOGW("Peripherals", "The display stopped answering");
+    setDisplayActive(false);
+    _displayRetryAt = esp_timer_get_time() + DISPLAY_RETRY_US;
 }
 
 gesture_t Peripherals::takeGesture() {

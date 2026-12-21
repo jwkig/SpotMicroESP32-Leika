@@ -49,6 +49,7 @@ message FeaturesDataResponse {
     bool sonar = 170;  // a sonar is enabled on usable pins; whether one answers is in SonarData
     bool power = 250;  // the servo rail's INA219, streamed as PowerData
     bool power_detected = 251;
+    bool display = 260;  // the status display is enabled and answers
     bool ws2812 = 110;
     bool espnow_controller_supported = 115; // the board has a radio for the ESP-NOW handheld controller
     bool mdns = 120;

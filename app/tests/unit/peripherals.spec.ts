@@ -30,7 +30,8 @@ const stored = () =>
             cutoffVoltage: 0,
             stallCurrentA: 3,
             stallTimeMs: 1000
-        }
+        },
+        display: { enabled: true, address: 0x3c, flipped: false, batteryCells: 0 }
     })
 
 // The magnetometer answers but is switched off; the barometer is switched off and so never probed.
@@ -111,6 +112,7 @@ describe('peripheral settings form', () => {
         form.rightSonar = { enabled: true, triggerPin: 3, echoPin: 34 }
         form.powerSensor!.cutoffVoltage = 6.5
         form.powerSensor!.address = 0x44
+        form.display = { enabled: true, address: 0x3d, flipped: true, batteryCells: 4 }
 
         // Through the wire format, as the robot will read it.
         const saved = PeripheralSettings.decode(
@@ -133,6 +135,7 @@ describe('peripheral settings form', () => {
                 cutoffVoltage: 6.5,
                 address: 0x44
             },
+            display: { enabled: true, address: 0x3d, flipped: true, batteryCells: 4 },
             espnowController: true
         })
     })
@@ -263,6 +266,28 @@ describe('peripheral settings form', () => {
         expect(formProblem(settings, form)).toBeNull()
     })
 
+    it('leaves the stored display alone when the robot reported none', () => {
+        const settings = { ...stored(), display: undefined }
+
+        expect(settingsFromForm(settings, formFromSettings(settings)).display).toBeUndefined()
+    })
+
+    it('refuses display settings the robot would refuse', () => {
+        const settings = stored()
+        const form = formFromSettings(settings)
+
+        form.display!.address = 0x40
+        expect(formProblem(settings, form)).toMatch(/0x3C or 0x3D/)
+        form.display!.address = 0x3d
+        form.display!.batteryCells = 7
+        expect(formProblem(settings, form)).toMatch(/battery cells/)
+        // A cleared number input binds null.
+        form.display!.batteryCells = null as unknown as number
+        expect(formProblem(settings, form)).toMatch(/battery cells/)
+        form.display!.batteryCells = 4
+        expect(formProblem(settings, form)).toBeNull()
+    })
+
     it('lets disabled LEDs keep a pin that clashes', () => {
         const settings = stored()
         const form = formFromSettings(settings)
@@ -303,6 +328,10 @@ describe('Sensors page', () => {
         expect(row('Magnetometer').textContent).toMatch(/Detected but disabled/)
         expect(row('Barometer').textContent).toMatch(/Disabled/)
         expect(row('Servo board').querySelector('input')).toBeNull()
+        // Enabled, but the robot reports none that answers.
+        expect(document.body.querySelector('[data-testid="display-status"]')?.textContent).toMatch(
+            /Not detected/
+        )
         // The camera driver is not torn down live; the others are.
         expect(row('Camera').textContent).toMatch(/after a restart/)
         expect(row('IMU').textContent).not.toMatch(/restart/)

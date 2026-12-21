@@ -251,6 +251,15 @@ message PowerSensorSettings {
     uint32 stall_time_ms = 6;
 }
 
+// An SSD1306 OLED of 128 x 64 on the I2C bus, showing the battery, the mode and the network; a settings file without it
+// leaves it off.
+message DisplaySettings {
+    bool enabled = 1;
+    uint32 address = 2;          // 0x3C or 0x3D
+    bool flipped = 3;            // turned by 180 degrees
+    uint32 battery_cells = 4;    // in series, at most 6, where the power sensor measures the battery; 0 shows no charge
+}
+
 // The I2C sensors and the camera are used when detected; a disabled one is not probed, for a chip that is wired
 // but not mounted. Disabled rather than enabled flags, so a settings file from before them leaves all in use.
 message PeripheralSettings {
@@ -271,5 +280,6 @@ message PeripheralSettings {
     SonarSettings right_sonar = 21;
     bool power_disabled = 13;
     PowerSensorSettings power_sensor = 22;
+    DisplaySettings display = 23;
 }
 

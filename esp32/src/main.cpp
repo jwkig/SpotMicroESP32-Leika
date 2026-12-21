@@ -1094,6 +1094,25 @@ static void publishGoalStatus() {
     pushToAll(socket_message_Message_goal_status_tag);
 }
 
+static void showStatusOnDisplay() {
+    if (!peripherals.status().displayActive) return;
+    RobotStatus status;
+    status.mode = motionService.mode();
+    IPAddress address;
+    if (WiFi.isConnected()) {
+        status.network = RobotStatus::Network::Station;
+        status.rssi = WiFi.RSSI();
+        address = WiFi.localIP();
+    } else if (apService.getAPNetworkStatus() != INACTIVE) {
+        status.network = RobotStatus::Network::AccessPoint;
+        address = WiFi.softAPIP();
+    }
+    if (status.network != RobotStatus::Network::None)
+        snprintf(status.ip, sizeof(status.ip), "%s", address.toString().c_str());
+    snprintf(status.hostname, sizeof(status.hostname), "%s", wifiService.getHostname().c_str());
+    peripherals.showStatus(status);
+}
+
 // Held deactivated while the rail stays under the cut-off: an activation from the app or a gesture is undone here.
 static void cutOffOnLowVoltage() {
     if (!peripherals.powerCutoff() || motionService.mode() == socket_message_ModesEnum_DEACTIVATED) return;
@@ -1152,6 +1171,7 @@ void serviceLoopEntry(void *) {
 #endif
 
         EXECUTE_EVERY_N_MS(1000, otaSession.expire(nowMs()));
+        EXECUTE_EVERY_N_MS(1000, showStatusOnDisplay());
 
         EXECUTE_EVERY_N_MS(2000, {
             system_service::sampleCpuUsage();

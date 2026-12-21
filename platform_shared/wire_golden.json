@@ -184,6 +184,12 @@
       "colorbar": 30
     },
     "api.CameraSettingsRequest": {},
+    "api.DisplaySettings": {
+      "enabled": 1,
+      "address": 2,
+      "flipped": 3,
+      "battery_cells": 4
+    },
     "api.ImuSettings": {
       "mounting": 1,
       "mag_alignment": 2,
@@ -245,7 +251,8 @@
       "power_disabled": 13,
       "left_sonar": 20,
       "right_sonar": 21,
-      "power_sensor": 22
+      "power_sensor": 22,
+      "display": 23
     },
     "api.PinConfig": {
       "pin": 1,
@@ -590,7 +597,8 @@
       "ota_download": 240,
       "settings_topics": 245,
       "power": 250,
-      "power_detected": 251
+      "power_detected": 251,
+      "display": 260
     },
     "socket_message.File": {
       "name": 10,

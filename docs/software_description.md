@@ -89,6 +89,15 @@ A gesture steps along the ladder rest - sit - stand (`esp32/include/gesture_cont
 From stand or walk, forward and backward walk 10 cm and anticlockwise and clockwise turn a full circle, as [goal moves](motion_system.md#goal-moves) on the odometry.
 A gesture that arrives while a clip moves the legs or a goal runs is discarded, not queued.
 
+#### Display
+
+An SSD1306 OLED, off by default, shows the battery, the mode, the network, the address and the hostname.
+The service task hands the sensor task the robot's status once a second; the sensor task draws it (`peripherals/display/status_screen.h`) and sends the picture.
+The servos share the bus, so a pass of the sensor task sends at most one run of 16 columns that changed, about 0.6 ms at 400 kHz; a whole picture takes about a third of a second.
+The picture's 2 KB of buffers are on the heap, and only while the display is on.
+A display that does not answer is looked for again every 5 s.
+The charge in percent comes from the power sensor's voltage, averaged over about 10 s, over the number of cells in series, by a typical lithium-ion curve at rest; it reads low under load.
+
 #### Variant
 
 The variant is a robot setting (`robotSettings.pb`), read in `app_main` before any task starts.

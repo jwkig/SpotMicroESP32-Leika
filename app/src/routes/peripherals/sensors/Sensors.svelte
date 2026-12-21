@@ -7,6 +7,8 @@
     import { robotRequest } from '$lib/robot-request'
     import { applyFeatures, connectionFeatures } from '$lib/stores/featureFlags'
     import {
+        DISPLAY_ADDRESSES,
+        MAX_BATTERY_CELLS,
         POWER_ADDRESSES,
         SENSOR_STATUS_LABELS,
         formFromSettings,
@@ -294,6 +296,73 @@
                 for 2 s the robot deactivates, and stays so until the rail rises 0.2 V above it; 0
                 turns it off. A current over the stall current for the stall time is only reported;
                 0 turns it off.
+            </p>
+        {/if}
+
+        {#if form.display}
+            <div class="divider my-1">SSD1306 display</div>
+            <div class="flex flex-wrap items-center gap-4">
+                <label class="label gap-2">
+                    <input
+                        type="checkbox"
+                        class="toggle toggle-sm toggle-primary"
+                        aria-label="Use the display"
+                        bind:checked={form.display.enabled}
+                    />
+                    Enabled
+                </label>
+                {#if settings.display?.enabled}
+                    <span
+                        class="badge badge-sm {$connectionFeatures?.display ?
+                            STATUS_BADGES.active
+                        :   STATUS_BADGES.absent}"
+                        data-testid="display-status"
+                    >
+                        {$connectionFeatures?.display ?
+                            SENSOR_STATUS_LABELS.active
+                        :   SENSOR_STATUS_LABELS.absent}
+                    </span>
+                {/if}
+                <label class="select select-sm w-36">
+                    <span class="label">Address</span>
+                    <select
+                        aria-label="Display address"
+                        disabled={!form.display.enabled}
+                        bind:value={form.display.address}
+                    >
+                        {#each DISPLAY_ADDRESSES as address (address)}
+                            <option value={address}>0x{address.toString(16).toUpperCase()}</option>
+                        {/each}
+                    </select>
+                </label>
+                <label class="input input-sm w-40">
+                    Battery
+                    <input
+                        type="number"
+                        min="0"
+                        max={MAX_BATTERY_CELLS}
+                        aria-label="Battery cells in series"
+                        disabled={!form.display.enabled}
+                        bind:value={form.display.batteryCells}
+                    />
+                    cells
+                </label>
+                <label class="label gap-2">
+                    <input
+                        type="checkbox"
+                        class="toggle toggle-sm toggle-primary"
+                        aria-label="Turn the picture upside down"
+                        disabled={!form.display.enabled}
+                        bind:checked={form.display.flipped}
+                    />
+                    Upside down
+                </label>
+            </div>
+            <p class="text-xs opacity-70">
+                A 128 x 64 OLED on the I2C bus: the battery, the mode, the WiFi, the address and the
+                hostname. The charge in percent needs the power sensor on the battery itself, not on
+                a regulated servo supply, and the number of lithium-ion cells in series; 0 shows the
+                voltage alone.
             </p>
         {/if}
 

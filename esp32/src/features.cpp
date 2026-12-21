@@ -38,6 +38,7 @@ void features_request(const RuntimeFeatures &features, socket_message_FeaturesDa
     fd_res.sonar = sensors.sonarActive;
     fd_res.power = sensors.powerActive;
     fd_res.power_detected = sensors.powerDetected;
+    fd_res.display = sensors.displayActive;
     fd_res.servo = features.servoDetected;
     fd_res.servo_detected = features.servoDetected;
     fd_res.has_servos_calibrated = true;

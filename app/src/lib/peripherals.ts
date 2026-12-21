@@ -1,5 +1,6 @@
 import type { FeaturesDataResponse } from '$lib/platform_shared/message'
 import type {
+    DisplaySettings,
     LedSettings,
     PeripheralSettings,
     PowerSensorSettings,
@@ -76,6 +77,8 @@ export interface PeripheralsForm {
     rightSonar: SonarSettings | undefined
     /** As the LEDs: undefined when the robot did not report it. */
     powerSensor: PowerSensorSettings | undefined
+    /** As the LEDs: undefined when the robot did not report it. */
+    display: DisplaySettings | undefined
 }
 
 export const formFromSettings = (settings: PeripheralSettings): PeripheralsForm => ({
@@ -86,7 +89,8 @@ export const formFromSettings = (settings: PeripheralSettings): PeripheralsForm 
     espnowController: settings.espnowController,
     leftSonar: settings.leftSonar && { ...settings.leftSonar },
     rightSonar: settings.rightSonar && { ...settings.rightSonar },
-    powerSensor: settings.powerSensor && { ...settings.powerSensor }
+    powerSensor: settings.powerSensor && { ...settings.powerSensor },
+    display: settings.display && { ...settings.display }
 })
 
 /** The whole message to save: the robot takes the disabled flags as sent, so every one is set. */
@@ -102,7 +106,8 @@ export const settingsFromForm = (
     espnowController: form.espnowController,
     leftSonar: form.leftSonar && { ...form.leftSonar },
     rightSonar: form.rightSonar && { ...form.rightSonar },
-    powerSensor: form.powerSensor && { ...form.powerSensor }
+    powerSensor: form.powerSensor && { ...form.powerSensor },
+    display: form.display && { ...form.display }
 })
 
 const validPin = (pin: number) => Number.isInteger(pin) && pin >= 0
@@ -166,6 +171,21 @@ const powerProblem = (power: PowerSensorSettings | undefined): string | null => 
     return null
 }
 
+/** An SSD1306's addresses, chosen by a solder bridge on its module. */
+export const DISPLAY_ADDRESSES = [0x3c, 0x3d]
+
+export const MAX_BATTERY_CELLS = 6
+
+const displayProblem = (display: DisplaySettings | undefined): string | null => {
+    if (!display) return null
+    if (!DISPLAY_ADDRESSES.includes(display.address))
+        return 'The display needs the address 0x3C or 0x3D'
+    const cells = display.batteryCells
+    if (!(Number.isInteger(cells) && cells >= 0 && cells <= MAX_BATTERY_CELLS))
+        return `The battery cells must be a whole number from 0 (not shown) to ${MAX_BATTERY_CELLS}`
+    return null
+}
+
 /**
  * Why the form cannot be saved, or null; the I2C pins are edited on the I2C page and only checked against here. The
  * robot also refuses pins its chip cannot use or another driver holds, which only it knows.
@@ -174,4 +194,5 @@ export const formProblem = (base: PeripheralSettings, form: PeripheralsForm): st
     ledProblem(base, form.ws2812) ??
     sonarProblem(base, form, 'left') ??
     sonarProblem(base, form, 'right') ??
-    powerProblem(form.powerSensor)
+    powerProblem(form.powerSensor) ??
+    displayProblem(form.display)

@@ -106,6 +106,9 @@ Write every outcome, failures included, into a new section above, headed with th
 - **The servo supply:** measure the servo rail, with the INA219 at 0x41 where fitted, enter it on the servo page and set the low-battery cut-off.
   Expected: the status page shows the rail's voltage and current, and the walk's speed cap follows the entered supply without a restart.
 
+- **The status display:** connect an SSD1306, enable it on the Sensors page, then walk while recording telemetry, with the display on and off.
+  Expected: the picture is whole and the right way up, unplugging and replugging it brings it back within 5 s, and the control ticks' servo write times grow by no more than about 0.6 ms with it.
+
 ### Walking
 
 - **AUTO's walked speed at the swap, on the floor:** the swap itself passed on the stand on 2026-10-28; on the floor walk just below and just above a fifth of the stick, with a standstill between, against a tape measure.

@@ -38,7 +38,7 @@ These are the electronics I used for mine, and they can easily be swapped to sui
 | 2x HC-SR04                | Ultrasonic distance sensors   | No       | Enable each and set its trigger and echo pins on the Sensors page. The echo is 5 V: put a divider on it, such as 1 kOhm to the pin and 2 kOhm from the pin to ground |
 | WS2812 strip              | Status LEDs                   | No       | The firmware drives 13 LEDs; enable it and set its pin on the Sensors page, by default the board's `WS2812_PIN` |
 | LM2596 or XL4015          | DC-DC Stepdown Module         | Yes      | Should be set a 5V for the ESP32 and peripherals                                                        |
-| 0.96" SD1306              | OLED display                  | No       | The firmware has no display driver                                                                      |
+| 0.96" SD1306              | OLED display                  | No       | 128 x 64 over I2C, at 0x3C or 0x3D: shows the battery, the mode and the network. Enable it on the Sensors page |
 | SZBK07                    | 20A DC-DC Buck Converter      | No       | Stepdown to servo voltage. If you select servos rated for you battery voltage, you don't need this.     |
 | 7.6-8.4V Battery          | Battery                       | No       | Im using 4x 18650 in 2s2p configuration, but other people have 2s LiPos.                                |
 | 4x Servo extension cables | Servo extension cables        | Yes      | You can either buy them or make them with a couple or headers and some cable.                           |

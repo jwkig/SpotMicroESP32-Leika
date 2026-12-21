@@ -26,6 +26,9 @@
 #include <peripherals/sonar.h>
 #include <peripherals/drivers/ina219.h>
 #include <peripherals/power_guard.h>
+#include <peripherals/drivers/ssd1306.h>
+#include <peripherals/display/battery_gauge.h>
+#include <peripherals/display/status_screen.h>
 
 /**
  * The sensors' latest values. The sensor task writes them; the control and service tasks copy them out
@@ -56,6 +59,7 @@ struct SensorStatus {
     bool gestureDetected = false, gestureActive = false;
     bool powerDetected = false, powerActive = false;
     bool sonarActive = false;  // a sonar is enabled on pins it could take
+    bool displayActive = false;
     const char *imuDriver = "none";
     uint32_t imuRateHz = 0, magRateHz = 0;
 };
@@ -91,6 +95,9 @@ class Peripherals : public StatefulService<PeripheralsConfiguration> {
 
     /** The latest rail reading and the lowest voltage since the previous call, which starts the next window. */
     RailSample takeRailSample();
+
+    /** What the display shows from its next pass on; the battery it adds itself. */
+    void showStatus(const RobotStatus &status);
 
     ImuSample imuSample();
     const char *imuDriverName() const;
@@ -152,6 +159,18 @@ class Peripherals : public StatefulService<PeripheralsConfiguration> {
     void readGesture();
     void readPower();
 
+    struct DisplayOptions {
+        bool enabled;
+        uint32_t address;
+        bool flipped;
+        bool operator==(const DisplayOptions &) const = default;
+    };
+    DisplayOptions displayOptions() const;
+    void applyDisplay();
+    void startDisplay();
+    void updateDisplay();
+    void setDisplayActive(bool active);
+
     FSPersistencePB<PeripheralsConfiguration> _persistence;
 
     std::mutex _readingsMutex;
@@ -180,6 +199,15 @@ class Peripherals : public StatefulService<PeripheralsConfiguration> {
     INA219Driver _ina;
     PowerGuard _powerGuard;
     bool _powerRead = false;  // under _readingsMutex: a reading came since the sensor started
+    // The sensor task's own, but for the status, which is under _readingsMutex with its flag set after it.
+    static constexpr int64_t DISPLAY_RETRY_US = 5000000;
+    Ssd1306 _display;
+    DisplayOptions _displayOptions {};
+    int64_t _displayRetryAt = 0;
+    BatteryGauge _batteryGauge;
+    uint32_t _batteryCells = 0;
+    RobotStatus _robotStatus;
+    std::atomic<bool> _robotStatusChanged {false};
     SonarPins _sonarPins;
     sonar::Ranger<SonarPins> _ranger {_sonarPins};
 
